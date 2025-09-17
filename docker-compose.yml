@@ -1,0 +1,26 @@
+version: "3.8"
+
+services:
+  timemanager-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Data Source=/app/data/timemanager.db
+      - JwtSettings__SecretKey=YourVeryLongSecretKeyThatIsAtLeast32CharactersLong!
+      - JwtSettings__Issuer=AS.TimeManager.Api
+      - JwtSettings__Audience=AS.TimeManager.Api
+      - JwtSettings__ExpirationMinutes=60
+    volumes:
+      - timemanager-data:/app/data
+
+volumes:
+  timemanager-data:
+    driver: local
+
+networks:
+  default:
+    name: timemanager-network

@@ -1,0 +1,136 @@
+@AS.TimeManager.Api_HostAddress = http://localhost:5240
+
+GET {{AS.TimeManager.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+@baseUrl = https://localhost:7149
+@apiUrl = {{baseUrl}}/api
+
+### Register a new user
+POST {{apiUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "Password123!",
+  "confirmPassword": "Password123!",
+  "firstName": "John",
+  "lastName": "Doe"
+}
+
+### Login user
+POST {{apiUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "Password123!"
+}
+
+### Get current user profile (requires authentication)
+# @name getCurrentUser
+GET {{apiUrl}}/auth/me
+Authorization: Bearer {{authToken}}
+
+### Update user profile
+PUT {{apiUrl}}/auth/me
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
+
+{
+  "firstName": "Jane",
+  "lastName": "Smith"
+}
+
+### Change password
+POST {{apiUrl}}/auth/change-password
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
+
+{
+  "currentPassword": "Password123!",
+  "newPassword": "NewPassword123!",
+  "confirmNewPassword": "NewPassword123!"
+}
+
+### Get all projects (requires authentication)
+GET {{apiUrl}}/projects
+Authorization: Bearer {{authToken}}
+
+### Create a new project
+POST {{apiUrl}}/projects
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
+
+{
+  "name": "Sample Project",
+  "description": "A sample project for testing",
+  "color": "#3b82f6",
+  "clientName": "Test Client",
+  "projectCode": "SP001",
+  "estimatedHours": 40,
+  "hourlyRate": 50.00
+}
+
+### Get all time entries (requires authentication)
+GET {{apiUrl}}/timeentries
+Authorization: Bearer {{authToken}}
+
+### Start a timer
+POST {{apiUrl}}/timeentries/start
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
+
+{
+  "title": "Working on API development",
+  "description": "Creating the time manager API",
+  "category": "Work",
+  "projectId": 1
+}
+
+### Get active time entry
+GET {{apiUrl}}/timeentries/active
+Authorization: Bearer {{authToken}}
+
+### Stop timer (replace {id} with actual timer ID)
+POST {{apiUrl}}/timeentries/1/stop
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
+
+{
+  "endTime": "2025-01-16T15:00:00Z"
+}
+
+### Create a manual time entry
+POST {{apiUrl}}/timeentries
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
+
+{
+  "title": "Meeting with client",
+  "description": "Project kickoff meeting",
+  "startTime": "2025-01-16T09:00:00Z",
+  "endTime": "2025-01-16T10:00:00Z",
+  "category": "Work",
+  "projectId": 1
+}
+
+### Get time entries by date range
+GET {{apiUrl}}/timeentries/range?startDate=2025-01-16&endDate=2025-01-17
+Authorization: Bearer {{authToken}}
+
+### Get time entries by project
+GET {{apiUrl}}/timeentries/project/1
+Authorization: Bearer {{authToken}}
+
+### Get project summaries
+GET {{apiUrl}}/projects/summaries
+Authorization: Bearer {{authToken}}
+
+### Archive a project
+POST {{apiUrl}}/projects/1/archive
+Authorization: Bearer {{authToken}}
+
+# Note: Replace {{authToken}} with the actual JWT token received from login

@@ -1,0 +1,364 @@
+@page
+@model ReportsModel
+@{
+    ViewData["Title"] = "Reports";
+    var weeklyHoursJson = System.Text.Json.JsonSerializer.Serialize(Model.WeeklyHours);
+    var weekDaysJson = System.Text.Json.JsonSerializer.Serialize(Model.WeekDays);
+    var categoryLabels = System.Text.Json.JsonSerializer.Serialize(Model.CategoryHours.Keys);
+    var categoryData = System.Text.Json.JsonSerializer.Serialize(Model.CategoryHours.Values);
+    var projectLabels = System.Text.Json.JsonSerializer.Serialize(Model.ProjectHours.Keys);
+    var projectData = System.Text.Json.JsonSerializer.Serialize(Model.ProjectHours.Values);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-chart-bar me-2"></i>Reports</h1>
+    <div>
+        <button type="button" class="btn btn-outline-primary" onclick="exportData()">
+            <i class="fas fa-download me-2"></i>Export Data
+        </button>
+    </div>
+</div>
+
+<!-- Date Range Selector -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="startDate" class="form-label">Start Date</label>
+                <input type="date" class="form-control" id="startDate" name="startDate" 
+                       value="@(Request.Query.ContainsKey("startDate") ? Request.Query["startDate"].ToString() : DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek).ToString("yyyy-MM-dd"))">
+            </div>
+            <div class="col-md-4">
+                <label for="endDate" class="form-label">End Date</label>
+                <input type="date" class="form-control" id="endDate" name="endDate" 
+                       value="@(Request.Query.ContainsKey("endDate") ? Request.Query["endDate"].ToString() : DateTime.Today.AddDays(6 - (int)DateTime.Today.DayOfWeek).ToString("yyyy-MM-dd"))">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search me-2"></i>Update Report
+                </button>
+                <button type="button" class="btn btn-outline-secondary" onclick="setCurrentWeek()">
+                    This Week
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h5 class="card-title">Total Hours</h5>
+                <h3 class="mb-0">@(Model.TimeEntries.Sum(e => e.DurationInMinutes) / 60.0).ToString("F1")h</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h5 class="card-title">Total Entries</h5>
+                <h3 class="mb-0">@Model.TimeEntries.Count()</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h5 class="card-title">Daily Average</h5>
+                <h3 class="mb-0>@((Model.TimeEntries.Sum(e => e.DurationInMinutes) / 60.0) / 7).ToString("F1")h</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h5 class="card-title">Active Projects</h5>
+                <h3 class="mb-0">@Model.Projects.Count(p => p.IsActive)</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row mb-4">
+    <!-- Weekly Hours Chart -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Daily Hours</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="weeklyChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Breakdown -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Categories</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.CategoryHours.Any())
+                {
+                    <canvas id="categoryChart" height="200"></canvas>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-chart-pie fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No category data available</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Project Breakdown -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-project-diagram me-2"></i>Project Hours</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.ProjectHours.Any())
+                {
+                    <canvas id="projectChart" height="150"></canvas>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-project-diagram fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No project data available</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Statistics -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-list me-2"></i>Detailed Breakdown</h5>
+            </div>
+            <div class="card-body">
+                <h6>By Category:</h6>
+                @if (Model.CategoryHours.Any())
+                {
+                    @foreach (var category in Model.CategoryHours.OrderByDescending(c => c.Value))
+                    {
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>@category.Key</span>
+                            <span class="fw-bold">@category.Value.ToString("F1")h</span>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted">No categories tracked</p>
+                }
+
+                <hr>
+
+                <h6>By Project:</h6>
+                @if (Model.ProjectHours.Any())
+                {
+                    @foreach (var project in Model.ProjectHours.OrderByDescending(p => p.Value))
+                    {
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>@project.Key</span>
+                            <span class="fw-bold">@project.Value.ToString("F1")h</span>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted">No projects tracked</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Time Entries -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Time Entries in Period</h5>
+    </div>
+    <div class="card-body">
+        @if (Model.TimeEntries.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Title</th>
+                            <th>Project</th>
+                            <th>Category</th>
+                            <th>Duration</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Model.TimeEntries.OrderByDescending(e => e.StartTime))
+                        {
+                            <tr>
+                                <td>@entry.StartTime.ToString("MMM dd")</td>
+                                <td>
+                                    <strong>@entry.Title</strong>
+                                    @if (!string.IsNullOrEmpty(entry.Description))
+                                    {
+                                        <br><small class="text-muted">@entry.Description</small>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(entry.ProjectName))
+                                    {
+                                        <span class="badge bg-secondary">@entry.ProjectName</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">No Project</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(entry.Category))
+                                    {
+                                        <span class="badge bg-info">@entry.Category</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td class="time-display">@(entry.DurationInMinutes / 60.0).ToString("F1")h</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-4">
+                <i class="fas fa-clock fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No time entries found for the selected period.</p>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Weekly Hours Chart
+        const weeklyCtx = document.getElementById('weeklyChart').getContext('2d');
+        new Chart(weeklyCtx, {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(weekDaysJson),
+                datasets: [{
+                    label: 'Hours',
+                    data: @Html.Raw(weeklyHoursJson),
+                    backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                    borderColor: 'rgba(59, 130, 246, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Hours'
+                        }
+                    }
+                }
+            }
+        });
+
+        @if (Model.CategoryHours.Any())
+        {
+            <text>
+            // Category Chart
+            const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+            new Chart(categoryCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: @Html.Raw(categoryLabels),
+                    datasets: [{
+                        data: @Html.Raw(categoryData),
+                        backgroundColor: [
+                            '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+            </text>
+        }
+
+        @if (Model.ProjectHours.Any())
+        {
+            <text>
+            // Project Chart
+            const projectCtx = document.getElementById('projectChart').getContext('2d');
+            new Chart(projectCtx, {
+                type: 'horizontalBar',
+                data: {
+                    labels: @Html.Raw(projectLabels),
+                    datasets: [{
+                        label: 'Hours',
+                        data: @Html.Raw(projectData),
+                        backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                        borderColor: 'rgba(16, 185, 129, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    indexAxis: 'y',
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Hours'
+                            }
+                        }
+                    }
+                }
+            });
+            </text>
+        }
+
+        // Utility functions
+        function setCurrentWeek() {
+            const today = new Date();
+            const startOfWeek = new Date(today.setDate(today.getDate() - today.getDay()));
+            const endOfWeek = new Date(today.setDate(today.getDate() - today.getDay() + 6));
+            
+            document.getElementById('startDate').value = startOfWeek.toISOString().split('T')[0];
+            document.getElementById('endDate').value = endOfWeek.toISOString().split('T')[0];
+        }
+
+        function exportData() {
+            TimeManager.showToast('Export functionality coming soon!', 'info');
+        }
+    </script>
+}

@@ -1,0 +1,426 @@
+@page
+@model DashboardModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-tachometer-alt me-2"></i>Dashboard</h1>
+    <div>
+        @if (Model.ActiveEntry != null)
+        {
+            <button type="button" class="btn btn-danger" onclick="stopTimer(@Model.ActiveEntry.Id)">
+                <i class="fas fa-stop me-2"></i>Stop Timer
+            </button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#startTimerModal">
+                <i class="fas fa-play me-2"></i>Start Timer
+            </button>
+        }
+    </div>
+</div>
+
+<!-- Time Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Today</h6>
+                        <h4 class="mb-0" data-hours="@(Model.TodaysHours * 60)">@Model.TodaysHours.ToString("F1")h</h4>
+                        <small class="opacity-75">$@Model.TodaysEarnings.ToString("F2") earned</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-calendar-day fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">This Week</h6>
+                        <h4 class="mb-0" data-hours="@(Model.WeeksHours * 60)">@Model.WeeksHours.ToString("F1")h</h4>
+                        <small class="opacity-75">$@Model.WeeksEarnings.ToString("F2") earned</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-calendar-week fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">This Month</h6>
+                        <h4 class="mb-0" data-hours="@(Model.MonthsHours * 60)">@Model.MonthsHours.ToString("F1")h</h4>
+                        <small class="opacity-75">$@Model.MonthsEarnings.ToString("F2") earned</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-calendar-alt fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Projects</h6>
+                        <h4 class="mb-0">@Model.ProjectSummaries.Count()</h4>
+                        <small class="opacity-75">@Model.ProjectSummaries.Count(p => p.IsActive) active</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-project-diagram fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Active Timer -->
+@if (Model.ActiveEntry != null)
+{
+    <div class="alert alert-success timer-running" role="alert">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="alert-heading mb-1">
+                    <i class="fas fa-play me-2"></i>Timer Running
+                </h5>
+                <p class="mb-0">
+                    <strong>@Model.ActiveEntry.Title</strong>
+                    @if (!string.IsNullOrEmpty(Model.ActiveEntry.ProjectName))
+                    {
+                        <span class="text-muted">- @Model.ActiveEntry.ProjectName</span>
+                        @if (Model.ActiveEntry.ProjectHourlyRate.HasValue)
+                        {
+                            <span class="text-muted">($@Model.ActiveEntry.ProjectHourlyRate.Value.ToString("F2")/hr)</span>
+                        }
+                    }
+                </p>
+                <small class="text-muted">Started: @Model.ActiveEntry.StartTime.ToString("HH:mm")</small>
+            </div>
+            <div class="text-end">
+                <h4 class="mb-0 active-timer-duration" data-start-time="@Model.ActiveEntry.StartTime.ToString("yyyy-MM-ddTHH:mm:ss")">
+                    @((Model.ActiveEntry.DurationInMinutes / 60.0).ToString("F1"))h
+                </h4>
+                @if (Model.ActiveEntry.ProjectHourlyRate.HasValue)
+                {
+                    <small class="text-muted">$@((Model.ActiveEntry.DurationInMinutes / 60.0 * (double)Model.ActiveEntry.ProjectHourlyRate.Value).ToString("F2")) so far</small>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<div class="row">
+    <!-- Recent Time Entries -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Recent Time Entries</h5>
+                <a href="/TimeEntries" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body">
+                @if (Model.RecentEntries.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Project</th>
+                                    <th>Start Time</th>
+                                    <th>Duration</th>
+                                    <th>Earnings</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var entry in Model.RecentEntries)
+                                {
+                                    <tr>
+                                        <td>
+                                            <strong>@entry.Title</strong>
+                                            @if (!string.IsNullOrEmpty(entry.Description))
+                                            {
+                                                <br><small class="text-muted">@entry.Description</small>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (!string.IsNullOrEmpty(entry.ProjectName))
+                                            {
+                                                <span class="badge bg-secondary">@entry.ProjectName</span>
+                                                @if (entry.ProjectHourlyRate.HasValue)
+                                                {
+                                                    <br><small class="text-muted">$@entry.ProjectHourlyRate.Value.ToString("F2")/hr</small>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">No Project</span>
+                                            }
+                                        </td>
+                                        <td>@entry.StartTime.ToString("MMM dd, HH:mm")</td>
+                                        <td class="time-display" data-hours="@entry.DurationInMinutes">@(entry.DurationInMinutes / 60.0).ToString("F1")h</td>
+                                        <td class="fw-bold">
+                                            @if (entry.Earnings > 0)
+                                            {
+                                                <span class="text-success">$@entry.Earnings.ToString("F2")</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (entry.IsActive)
+                                            {
+                                                <span class="badge bg-success">Running</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">Completed</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-clock fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No time entries yet. Start tracking your time!</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Project Summary -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-project-diagram me-2"></i>Projects</h5>
+                <a href="/Projects" class="btn btn-sm btn-outline-primary">Manage</a>
+            </div>
+            <div class="card-body">
+                @if (Model.ProjectSummaries.Any())
+                {
+                    @foreach (var project in Model.ProjectSummaries.Take(5))
+                    {
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                @if (!string.IsNullOrEmpty(project.Color))
+                                {
+                                    <span class="project-color" style="background-color: @project.Color"></span>
+                                }
+                                <span class="fw-bold">@project.Name</span>
+                                @if (!string.IsNullOrEmpty(project.ClientName))
+                                {
+                                    <br><small class="text-muted">@project.ClientName</small>
+                                }
+                                @if (project.HourlyRate.HasValue)
+                                {
+                                    <br><small class="text-success">$@project.HourlyRate.Value.ToString("F2")/hr</small>
+                                }
+                            </div>
+                            <div class="text-end">
+                                <small class="fw-bold time-display" data-hours="@(project.TotalHours * 60)">@project.TotalHours.ToString("F1")h</small>
+                                @if (project.TotalEarnings > 0)
+                                {
+                                    <br><small class="text-success fw-bold">$@project.TotalEarnings.ToString("F2")</small>
+                                }
+                                <br><small class="text-muted">@project.TimeEntriesCount entries</small>
+                            </div>
+                        </div>
+                        @if (project != Model.ProjectSummaries.Take(5).Last())
+                        {
+                            <hr class="my-2">
+                        }
+                    }
+                }
+                else
+                {
+                    <div class="text-center py-3">
+                        <i class="fas fa-project-diagram fa-2x text-muted mb-2"></i>
+                        <p class="text-muted mb-0">No projects yet</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Start Timer Modal -->
+<div class="modal fade" id="startTimerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Start Timer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="startTimerForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="timerTitle" class="form-label">Title *</label>
+                        <input type="text" class="form-control" id="timerTitle" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="timerDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="timerDescription" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="timerCategory" class="form-label">Category</label>
+                        <select class="form-select" id="timerCategory">
+                            <option value="">No Category</option>
+                            <option value="Work">Work</option>
+                            <option value="Personal">Personal</option>
+                            <option value="Learning">Learning</option>
+                            <option value="Break">Break</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="timerProject" class="form-label">Project</label>
+                        <select class="form-select" id="timerProject">
+                            <option value="">No Project</option>
+                            @foreach (var project in Model.ProjectSummaries.Where(p => p.IsActive))
+                            {
+                                <option value="@project.Id">
+                                    @project.Name
+                                    @if (project.HourlyRate.HasValue)
+                                    {
+                                        <text> - $@project.HourlyRate.Value.ToString("F2")/hr</text>
+                                    }
+                                </option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-play me-2"></i>Start Timer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Timer functionality using web endpoints
+        async function stopTimer(id) {
+            const button = event.target;
+            TimeManager.showLoading(button);
+            
+            try {
+                const response = await fetch(`/web/timeentries/${id}/stop`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    TimeManager.showToast('Timer stopped successfully!', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    TimeManager.showToast('Error stopping timer', 'danger');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                TimeManager.showToast('Error stopping timer', 'danger');
+            } finally {
+                TimeManager.hideLoading(button);
+            }
+        }
+
+        // Start timer form submission
+        document.getElementById('startTimerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const submitBtn = this.querySelector('button[type="submit"]');
+            TimeManager.showLoading(submitBtn);
+            
+            const data = {
+                title: document.getElementById('timerTitle').value,
+                description: document.getElementById('timerDescription').value || null,
+                category: document.getElementById('timerCategory').value || null,
+                projectId: document.getElementById('timerProject').value ? parseInt(document.getElementById('timerProject').value) : null
+            };
+            
+            try {
+                const response = await fetch('/web/timeentries/start', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    TimeManager.showToast('Timer started successfully!', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    const errorText = await response.text();
+                    TimeManager.showToast('Error starting timer: ' + errorText, 'danger');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                TimeManager.showToast('Error starting timer', 'danger');
+            } finally {
+                TimeManager.hideLoading(submitBtn);
+            }
+        });
+
+        // Clear form when modal is hidden
+        document.getElementById('startTimerModal').addEventListener('hidden.bs.modal', function() {
+            document.getElementById('startTimerForm').reset();
+        });
+
+        // Update live earnings for active timer
+        function updateActiveTimerEarnings() {
+            const durationElement = document.querySelector('.active-timer-duration');
+            if (durationElement) {
+                const startTime = durationElement.dataset.startTime;
+                const hourlyRate = @(Model.ActiveEntry?.ProjectHourlyRate ?? 0);
+                
+                if (startTime && hourlyRate > 0) {
+                    const duration = TimeManager.calculateDuration(startTime);
+                    const earnings = (duration / 60.0) * hourlyRate;
+                    
+                    // Update earnings display if exists
+                    const earningsElement = durationElement.parentElement.querySelector('.text-muted');
+                    if (earningsElement) {
+                        earningsElement.textContent = `$${earnings.toFixed(2)} so far`;
+                    }
+                }
+            }
+        }
+
+        // Update earnings every second for active timer
+        @if (Model.ActiveEntry != null && Model.ActiveEntry.ProjectHourlyRate.HasValue)
+        {
+            <text>
+            setInterval(updateActiveTimerEarnings, 1000);
+            </text>
+        }
+    </script>
+}
