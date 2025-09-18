@@ -51,7 +51,7 @@
         <div class="card bg-primary text-white">
             <div class="card-body text-center">
                 <h5 class="card-title">Total Hours</h5>
-                <h3 class="mb-0">@(Model.TimeEntries.Sum(e => e.DurationInMinutes) / 60.0).ToString("F1")h</h3>
+                <h3 class="mb-0">@((Model.TimeEntries.Sum(e => e.DurationInMinutes) / 60.0).ToString("F1"))h</h3>
             </div>
         </div>
     </div>
@@ -67,7 +67,7 @@
         <div class="card bg-info text-white">
             <div class="card-body text-center">
                 <h5 class="card-title">Daily Average</h5>
-                <h3 class="mb-0>@((Model.TimeEntries.Sum(e => e.DurationInMinutes) / 60.0) / 7).ToString("F1")h</h3>
+                <h3 class="mb-0">@(((Model.TimeEntries.Sum(e => e.DurationInMinutes) / 60.0) / 7).ToString("F1"))h</h3>
             </div>
         </div>
     </div>

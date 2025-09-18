@@ -1,11 +1,12 @@
-using System.Text;
 using AS.TimeManager.Api.Data;
 using AS.TimeManager.Api.Models;
 using AS.TimeManager.Api.Services;
+using AS.TimeManager.Api.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +23,8 @@ builder.Services.AddDbContext<TimeManagerDbContext>(options =>
             ?? "Data Source=timemanager.db"
     )
 );
+
+builder.Services.AddScoped<IProfileService, ProfileService>();
 
 // Add Identity
 builder
@@ -112,6 +115,8 @@ builder.Services.AddScoped<ITimeEntryService, TimeEntryService>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
+builder.Services.AddScoped<ILocalizationService, LocalizationService>();
 
 // Add HTTP Client for calling our own API from Razor Pages
 builder.Services.AddHttpClient(
@@ -204,6 +209,9 @@ app.UseCors("AllowAll");
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Add user localization middleware after authentication
+app.UseMiddleware<UserLocalizationMiddleware>();
+
 // Map API controllers with API policy
 app.MapControllers().RequireAuthorization("ApiPolicy");
 
@@ -230,10 +238,38 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var context = services.GetRequiredService<TimeManagerDbContext>();
+        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
         var logger = services.GetRequiredService<ILogger<Program>>();
 
         // Apply any pending migrations and create database if it doesn't exist
         await context.Database.MigrateAsync();
+
+        // Update existing users with default localization settings if they don't have them
+        var usersWithoutLocalization = await userManager.Users
+            .Where(u => string.IsNullOrEmpty(u.Locale) || string.IsNullOrEmpty(u.Currency) || string.IsNullOrEmpty(u.TimeZone))
+            .ToListAsync();
+
+        foreach (var user in usersWithoutLocalization)
+        {
+            if (string.IsNullOrEmpty(user.Locale))
+                user.Locale = "en-US";
+            if (string.IsNullOrEmpty(user.Currency))
+                user.Currency = "USD";
+            if (string.IsNullOrEmpty(user.TimeZone))
+                user.TimeZone = "UTC";
+            if (string.IsNullOrEmpty(user.DateFormat))
+                user.DateFormat = "MM/dd/yyyy";
+            if (string.IsNullOrEmpty(user.TimeFormat))
+                user.TimeFormat = "HH:mm";
+
+            user.UpdatedAt = DateTime.UtcNow;
+            await userManager.UpdateAsync(user);
+        }
+
+        if (usersWithoutLocalization.Any())
+        {
+            logger.LogInformation("Updated {Count} users with default localization settings", usersWithoutLocalization.Count);
+        }
 
         logger.LogInformation("Database initialized successfully");
     }

@@ -1,0 +1,100 @@
+@page
+@using AS.TimeManager.Api.Extensions
+@model AS.TimeManager.Api.Pages.TestLocalizationModel
+@{
+    ViewData["Title"] = "Localization Test";
+}
+
+<div class="container mt-4">
+    <h2>🌍 Localization Test Page</h2>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Server-Side Formatting</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Current Culture:</strong> @System.Globalization.CultureInfo.CurrentCulture.Name</p>
+                    <p><strong>Currency Symbol:</strong> @System.Globalization.CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol</p>
+                    
+                    <hr>
+                    
+                    <p><strong>Test Amount:</strong> <span data-currency="1234.56">@(1234.56m.ToCurrency())</span></p>
+                    <p><strong>Current Date:</strong> <span data-date="@DateTime.Now">@Model.FormatDate(DateTime.Now)</span></p>
+                    <p><strong>Current DateTime:</strong> <span data-date="@DateTime.Now" data-include-time="true">@Model.FormatDateTime(DateTime.Now)</span></p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Client-Side Formatting</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>User Locale:</strong> <span id="userLocale">Loading...</span></p>
+                    <p><strong>User Currency:</strong> <span id="userCurrency">Loading...</span></p>
+                    
+                    <hr>
+                    
+                    <p><strong>JS Formatted Currency:</strong> <span id="jsFormattedCurrency">Loading...</span></p>
+                    <p><strong>JS Formatted Date:</strong> <span id="jsFormattedDate">Loading...</span></p>
+                    
+                    <button class="btn btn-primary" onclick="testFormatting()">🔄 Test Formatting</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Quick Settings Test</h5>
+                </div>
+                <div class="card-body">
+                    <p>Change your localization settings in <a href="/Account/Profile#localization-tab" target="_blank">Profile → Localization</a> and refresh this page to see the changes.</p>
+                    
+                    <div class="alert alert-info">
+                        <strong>Expected Results:</strong>
+                        <ul>
+                            <li>If you set currency to <strong>EUR</strong>, you should see <strong>€</strong> symbols</li>
+                            <li>If you set locale to <strong>en-GB</strong>, dates should use British format</li>
+                            <li>If you set currency to <strong>JPY</strong>, you should see <strong>¥</strong> symbols</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        async function testFormatting() {
+            console.log('🧪 Testing localization formatting...');
+            
+            // Display current settings
+            document.getElementById('userLocale').textContent = TimeManager.localization.locale;
+            document.getElementById('userCurrency').textContent = TimeManager.localization.currency;
+            
+            // Test currency formatting
+            const testAmount = 1234.56;
+            document.getElementById('jsFormattedCurrency').textContent = TimeManager.formatCurrency(testAmount);
+            
+            // Test date formatting
+            const testDate = new Date();
+            document.getElementById('jsFormattedDate').textContent = TimeManager.formatDate(testDate, true);
+            
+            console.log('✅ Localization test completed!');
+            console.log('Current settings:', TimeManager.localization);
+        }
+        
+        // Auto-run test when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            // Wait for TimeManager to initialize
+            setTimeout(testFormatting, 1000);
+        });
+    </script>
+}

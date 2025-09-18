@@ -2,6 +2,29 @@
 
 // TimeManager JavaScript utilities
 window.TimeManager = {
+    // User localization settings (will be loaded from server)
+    localization: {
+        locale: 'en-US',
+        currency: 'USD',
+        currencySymbol: '$',
+        timeZone: 'UTC',
+        dateFormat: 'MM/dd/yyyy',
+        timeFormat: 'HH:mm'
+    },
+
+    // Initialize localization settings
+    initLocalization: async function() {
+        try {
+            const response = await fetch('/api/localization/settings');
+            if (response.ok) {
+                this.localization = await response.json();
+                console.log('Loaded user localization settings:', this.localization);
+            }
+        } catch (error) {
+            console.warn('Failed to load localization settings, using defaults:', error);
+        }
+    },
+
     // Duration formatting utilities
     formatDuration: function(durationInMinutes) {
         if (durationInMinutes < 0) return "0h";
@@ -23,7 +46,52 @@ window.TimeManager = {
     },
 
     formatCurrency: function(amount) {
-        return "$" + amount.toFixed(2);
+        try {
+            // Use Intl.NumberFormat for proper currency formatting
+            const formatter = new Intl.NumberFormat(this.localization.locale, {
+                style: 'currency',
+                currency: this.localization.currency,
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            return formatter.format(amount);
+        } catch (error) {
+            // Fallback to simple formatting
+            console.warn('Currency formatting failed, using fallback:', error);
+            return this.localization.currencySymbol + amount.toFixed(2);
+        }
+    },
+
+    formatDate: function(date, includeTime = false) {
+        try {
+            const d = new Date(date);
+            const options = {
+                timeZone: this.localization.timeZone
+            };
+
+            if (includeTime) {
+                // For date-time formatting, use locale-specific format
+                return new Intl.DateTimeFormat(this.localization.locale, {
+                    ...options,
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }).format(d);
+            } else {
+                // For date-only formatting
+                return new Intl.DateTimeFormat(this.localization.locale, {
+                    ...options,
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit'
+                }).format(d);
+            }
+        } catch (error) {
+            console.warn('Date formatting failed, using fallback:', error);
+            return new Date(date).toLocaleDateString();
+        }
     },
 
     calculateDuration: function(startTime, endTime) {
@@ -121,8 +189,15 @@ window.TimeManager = {
     },
 
     // Initialize all functionality
-    init: function() {
+    init: async function() {
         console.log('TimeManager initialized');
+        
+        // Load user localization settings first
+        await this.initLocalization();
+        
+        // Initialize localized date pickers
+        this.initDatePickers();
+        
         this.startLiveTimers();
         
         // Auto-format duration displays on page load
@@ -148,6 +223,124 @@ window.TimeManager = {
                 element.textContent = this.formatCurrency(amount);
             }
         });
+
+        // Auto-format date displays on page load
+        document.querySelectorAll('[data-date]').forEach(element => {
+            const date = element.dataset.date;
+            const includeTime = element.dataset.includeTime === 'true';
+            if (date) {
+                element.textContent = this.formatDate(date, includeTime);
+            }
+        });
+    },
+
+    // Initialize date pickers with user localization
+    initDatePickers: function() {
+        // Configure all date inputs to respect user's locale
+        const dateInputs = document.querySelectorAll('input[type="date"], input[type="datetime-local"]');
+        
+        dateInputs.forEach(input => {
+            // Add data attributes for reference
+            input.setAttribute('data-user-locale', this.localization.locale);
+            input.setAttribute('data-user-format', this.localization.dateFormat);
+            
+            // Create a helper span to show formatted date
+            if (!input.nextElementSibling || !input.nextElementSibling.classList.contains('date-format-helper')) {
+                const helper = document.createElement('small');
+                helper.className = 'date-format-helper text-muted form-text';
+                helper.textContent = `Format: ${this.localization.dateFormat}`;
+                input.parentNode.insertBefore(helper, input.nextSibling);
+            }
+            
+            // Add change event listener
+            input.addEventListener('change', (e) => {
+                this.onDateInputChange(e.target);
+            });
+            
+            // Initialize with current value
+            if (input.value) {
+                this.onDateInputChange(input);
+            }
+        });
+        
+        // Handle datetime-local inputs specifically
+        const datetimeInputs = document.querySelectorAll('input[type="datetime-local"]');
+        datetimeInputs.forEach(input => {
+            const helper = input.nextElementSibling;
+            if (helper && helper.classList.contains('date-format-helper')) {
+                helper.textContent = `Format: ${this.localization.dateFormat} ${this.localization.timeFormat}`;
+            }
+        });
+    },
+
+    // Handle date input changes
+    onDateInputChange: function(input) {
+        if (!input.value) return;
+        
+        try {
+            const date = new Date(input.value);
+            if (isNaN(date.getTime())) return;
+            
+            // Show formatted preview in console for debugging
+            const isDateTime = input.type === 'datetime-local';
+            const formattedDate = this.formatDate(date, isDateTime);
+            console.log(`Date selected: ${formattedDate}`);
+            
+            // You could add visual feedback here if needed
+            // For example, temporarily highlight the input or show a tooltip
+            
+        } catch (error) {
+            console.warn('Error formatting date:', error);
+        }
+    },
+
+    // Convert date format from user preference to browser format
+    convertDateFormat: function(userFormat) {
+        // This is a simplified conversion - in a real app you might want more comprehensive mapping
+        const formatMap = {
+            'MM/dd/yyyy': 'MM/DD/YYYY',
+            'dd/MM/yyyy': 'DD/MM/YYYY',
+            'yyyy-MM-dd': 'YYYY-MM-DD',
+            'dd.MM.yyyy': 'DD.MM.YYYY',
+            'MMM dd, yyyy': 'MMM DD, YYYY'
+        };
+        
+        return formatMap[userFormat] || userFormat;
+    },
+
+    // Set date picker default values using user's timezone
+    setDatePickerDefaults: function() {
+        // This function can be called to set intelligent defaults for date pickers
+        // based on user's timezone and current date
+        const now = new Date();
+        
+        // Convert to user's timezone
+        try {
+            const userTimezone = this.localization.timeZone;
+            const formatter = new Intl.DateTimeFormat('en-CA', { // ISO format
+                timeZone: userTimezone,
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            });
+            
+            const parts = formatter.formatToParts(now);
+            const year = parts.find(p => p.type === 'year').value;
+            const month = parts.find(p => p.type === 'month').value;
+            const day = parts.find(p => p.type === 'day').value;
+            
+            const todayInUserTZ = `${year}-${month}-${day}`;
+            
+            // Set default values for date inputs that don't have values
+            document.querySelectorAll('input[type="date"]:not([value])').forEach(input => {
+                if (!input.value && input.dataset.defaultToToday !== 'false') {
+                    input.value = todayInUserTZ;
+                }
+            });
+            
+        } catch (error) {
+            console.warn('Error setting date picker defaults:', error);
+        }
     }
 };
 
@@ -214,4 +407,25 @@ document.addEventListener('keydown', function(e) {
             stopBtn.click();
         }
     }
+});
+
+// Refresh localization settings when they are updated
+window.addEventListener('localizationUpdated', function() {
+    TimeManager.initLocalization().then(() => {
+        // Re-format all currency and date elements
+        document.querySelectorAll('[data-currency]').forEach(element => {
+            const amount = parseFloat(element.dataset.currency);
+            if (!isNaN(amount)) {
+                element.textContent = TimeManager.formatCurrency(amount);
+            }
+        });
+
+        document.querySelectorAll('[data-date]').forEach(element => {
+            const date = element.dataset.date;
+            const includeTime = element.dataset.includeTime === 'true';
+            if (date) {
+                element.textContent = TimeManager.formatDate(date, includeTime);
+            }
+        });
+    });
 });

@@ -1,0 +1,457 @@
+@page
+@model ProfileModel
+@{
+    ViewData["Title"] = "Profile";
+}
+
+<div class="row">
+    <div class="col-md-3">
+        <!-- Profile Navigation -->
+        <div class="card">
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    @if (!string.IsNullOrEmpty(Model.UserProfile?.ProfilePictureUrl))
+                    {
+                        <img src="@Model.UserProfile.ProfilePictureUrl" alt="Profile Picture" class="rounded-circle mb-2" style="width: 80px; height: 80px; object-fit: cover;">
+                    }
+                    else
+                    {
+                        <div class="bg-secondary rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 80px; height: 80px;">
+                            <i class="fas fa-user fa-2x text-white"></i>
+                        </div>
+                    }
+                    <h6 class="mb-0">@Model.UserProfile?.DisplayName</h6>
+                    <small class="text-muted">@Model.UserProfile?.Email</small>
+                </div>
+                <nav class="nav nav-pills nav-fill flex-column">
+                    <a class="nav-link active" href="#profile-tab" data-bs-toggle="tab">
+                        <i class="fas fa-user me-2"></i>Profile
+                    </a>
+                    <a class="nav-link" href="#localization-tab" data-bs-toggle="tab">
+                        <i class="fas fa-globe me-2"></i>Localization
+                    </a>
+                    <a class="nav-link" href="#security-tab" data-bs-toggle="tab">
+                        <i class="fas fa-shield-alt me-2"></i>Security
+                    </a>
+                    <a class="nav-link" href="#two-factor-tab" data-bs-toggle="tab">
+                        <i class="fas fa-mobile-alt me-2"></i>Two-Factor Auth
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-9">
+        <!-- Status Messages -->
+        @if (!string.IsNullOrEmpty(Model.StatusMessage))
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @Model.StatusMessage
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                @Model.ErrorMessage
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <!-- Tab Content -->
+        <div class="tab-content">
+            <!-- Profile Tab -->
+            <div class="tab-pane fade show active" id="profile-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-user me-2"></i>Profile Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" asp-page-handler="UpdateProfile">
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="ProfileInput.FirstName" class="form-label">First Name</label>
+                                    <input asp-for="ProfileInput.FirstName" class="form-control" />
+                                    <span asp-validation-for="ProfileInput.FirstName" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="ProfileInput.LastName" class="form-label">Last Name</label>
+                                    <input asp-for="ProfileInput.LastName" class="form-control" />
+                                    <span asp-validation-for="ProfileInput.LastName" class="text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="ProfileInput.Bio" class="form-label">Bio</label>
+                                <textarea asp-for="ProfileInput.Bio" class="form-control" rows="3" placeholder="Tell us about yourself..."></textarea>
+                                <span asp-validation-for="ProfileInput.Bio" class="text-danger"></span>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="ProfileInput.JobTitle" class="form-label">Job Title</label>
+                                    <input asp-for="ProfileInput.JobTitle" class="form-control" />
+                                    <span asp-validation-for="ProfileInput.JobTitle" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="ProfileInput.Company" class="form-label">Company</label>
+                                    <input asp-for="ProfileInput.Company" class="form-control" />
+                                    <span asp-validation-for="ProfileInput.Company" class="text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="ProfileInput.Location" class="form-label">Location</label>
+                                <input asp-for="ProfileInput.Location" class="form-control" />
+                                <span asp-validation-for="ProfileInput.Location" class="text-danger"></span>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="ProfileInput.PhoneNumber" class="form-label">Phone Number</label>
+                                    <input asp-for="ProfileInput.PhoneNumber" class="form-control" type="tel" />
+                                    <span asp-validation-for="ProfileInput.PhoneNumber" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="ProfileInput.PhoneNumber2" class="form-label">Alternative Phone</label>
+                                    <input asp-for="ProfileInput.PhoneNumber2" class="form-control" type="tel" />
+                                    <span asp-validation-for="ProfileInput.PhoneNumber2" class="text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="ProfileInput.ProfilePictureUrl" class="form-label">Profile Picture URL</label>
+                                <input asp-for="ProfileInput.ProfilePictureUrl" class="form-control" type="url" />
+                                <span asp-validation-for="ProfileInput.ProfilePictureUrl" class="text-danger"></span>
+                                <div class="form-text">Enter a URL to your profile picture</div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Update Profile
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Localization Tab -->
+            <div class="tab-pane fade" id="localization-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-globe me-2"></i>Localization Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" asp-page-handler="UpdateLocalization">
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="ProfileInput.Locale" class="form-label">Language/Locale</label>
+                                    <select asp-for="ProfileInput.Locale" class="form-select" id="localeSelect">
+                                        @foreach (var locale in Model.AvailableLocales)
+                                        {
+                                            <option value="@locale.Name" selected="@(Model.ProfileInput?.Locale == locale.Name)">@locale.DisplayName (@locale.Name)
+                                            </option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="ProfileInput.Locale" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="ProfileInput.Currency" class="form-label">Currency</label>
+                                    <select asp-for="ProfileInput.Currency" class="form-select" id="currencySelect">
+                                        @foreach (var currency in Model.AvailableCurrencies)
+                                        {
+                                            <option value="@currency" selected="@(Model.ProfileInput?.Currency == currency)">@currency
+                                            </option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="ProfileInput.Currency" class="text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="ProfileInput.TimeZone" class="form-label">Time Zone</label>
+                                <select asp-for="ProfileInput.TimeZone" class="form-select" id="timezoneSelect">
+                                    @foreach (var timeZone in Model.AvailableTimeZones)
+                                    {
+                                        <option value="@timeZone.Id" selected="@(Model.ProfileInput?.TimeZone == timeZone.Id)">@timeZone.DisplayName
+                                        </option>
+                                    }
+                                </select>
+                                <span asp-validation-for="ProfileInput.TimeZone" class="text-danger"></span>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="ProfileInput.DateFormat" class="form-label">Date Format</label>
+                                    <select asp-for="ProfileInput.DateFormat" class="form-select" id="dateFormatSelect">
+                                        @foreach (var format in Model.DateFormats)
+                                        {
+                                            <option value="@format" selected="@(Model.ProfileInput?.DateFormat == format)">@format (e.g.,
+                                            @DateTime.Now.ToString(format))
+                                            </option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="ProfileInput.DateFormat" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="ProfileInput.TimeFormat" class="form-label">Time Format</label>
+                                    <select asp-for="ProfileInput.TimeFormat" class="form-select" id="timeFormatSelect">
+                                        @foreach (var format in Model.TimeFormats)
+                                        {
+                                            <option value="@format" selected="@(Model.ProfileInput?.TimeFormat == format)">@format (e.g.,
+                                            @DateTime.Now.ToString(format))
+                                            </option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="ProfileInput.TimeFormat" class="text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <strong>Preview:</strong> These settings will affect how dates, times, and currency are displayed throughout the application.
+                                <ul class="mb-0 mt-2" id="localizationPreview">
+                                    <li>Date: <span id="datePreview">@DateTime.Now.ToString(Model.ProfileInput?.DateFormat ?? "MM/dd/yyyy")</span>
+                                    </li>
+                                    <li>Time: <span id="timePreview">@DateTime.Now.ToString(Model.ProfileInput?.TimeFormat ?? "HH:mm")</span>
+                                    </li>
+                                    <li>Currency: <span id="currencyPreview">@(1234.56m.ToString("C", new System.Globalization.CultureInfo(Model.ProfileInput?.Locale ?? "en-US")))</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Update Localization
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Security Tab -->
+            <div class="tab-pane fade" id="security-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-shield-alt me-2"></i>Security Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="mb-3">Change Password</h6>
+                        <form method="post" asp-page-handler="ChangePassword">
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                            
+                            <div class="mb-3">
+                                <label asp-for="PasswordInput.CurrentPassword" class="form-label">Current Password</label>
+                                <input asp-for="PasswordInput.CurrentPassword" class="form-control" type="password" />
+                                <span asp-validation-for="PasswordInput.CurrentPassword" class="text-danger"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="PasswordInput.NewPassword" class="form-label">New Password</label>
+                                <input asp-for="PasswordInput.NewPassword" class="form-control" type="password" />
+                                <span asp-validation-for="PasswordInput.NewPassword" class="text-danger"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="PasswordInput.ConfirmNewPassword" class="form-label">Confirm New Password</label>
+                                <input asp-for="PasswordInput.ConfirmNewPassword" class="form-control" type="password" />
+                                <span asp-validation-for="PasswordInput.ConfirmNewPassword" class="text-danger"></span>
+                            </div>
+
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-key me-2"></i>Change Password
+                            </button>
+                        </form>
+
+                        <hr class="my-4">
+
+                        <h6 class="mb-3">Account Information</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Email:</strong> @Model.UserProfile?.Email</p>
+                                <p><strong>Username:</strong> @Model.UserProfile?.UserName</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Account Created:</strong> @Model.UserProfile?.CreatedAt.ToString("MMM dd, yyyy")</p>
+                                <p><strong>Last Updated:</strong> @Model.UserProfile?.UpdatedAt.ToString("MMM dd, yyyy")</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two-Factor Auth Tab -->
+            <div class="tab-pane fade" id="two-factor-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-mobile-alt me-2"></i>Two-Factor Authentication</h5>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.TwoFactorAuth.TwoFactorEnabled)
+                        {
+                            <div class="alert alert-success">
+                                <i class="fas fa-check-circle me-2"></i>
+                                Two-factor authentication is <strong>enabled</strong>. Your account is more secure.
+                            </div>
+
+                            <div class="mb-3">
+                                <p><strong>Recovery codes remaining:</strong> @Model.TwoFactorAuth.RecoveryCodesLeft</p>
+                                @if (Model.TwoFactorAuth.RecoveryCodesLeft <= 3)
+                                {
+                                    <div class="alert alert-warning">
+                                        <i class="fas fa-exclamation-triangle me-2"></i>
+                                        You have few recovery codes left. Consider generating new ones.
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <a href="/Account/ManageAuthenticator" class="btn btn-primary">
+                                    <i class="fas fa-cog me-2"></i>Manage Authenticator
+                                </a>
+                                <a href="/Account/GenerateRecoveryCodes" class="btn btn-outline-primary">
+                                    <i class="fas fa-redo me-2"></i>Generate Recovery Codes
+                                </a>
+                                <form method="post" asp-page-handler="DisableTwoFactor" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Are you sure you want to disable two-factor authentication?')">
+                                        <i class="fas fa-times me-2"></i>Disable 2FA
+                                    </button>
+                                </form>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Two-factor authentication is <strong>not enabled</strong>. Enable it to add an extra layer of security to your account.
+                            </div>
+
+                            <p>Two-factor authentication (2FA) adds an extra layer of security to your account by requiring you to enter a verification code from your phone in addition to your password when signing in.</p>
+
+                            <a href="/Account/EnableAuthenticator" class="btn btn-success">
+                                <i class="fas fa-shield-alt me-2"></i>Enable Two-Factor Authentication
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Auto-update preview when localization settings change
+        document.addEventListener('DOMContentLoaded', function() {
+            const localeSelect = document.getElementById('localeSelect');
+            const dateFormatSelect = document.getElementById('dateFormatSelect');
+            const timeFormatSelect = document.getElementById('timeFormatSelect');
+            const currencySelect = document.getElementById('currencySelect');
+            const timezoneSelect = document.getElementById('timezoneSelect');
+            
+            function updatePreview() {
+                const locale = localeSelect?.value || 'en-US';
+                const dateFormat = dateFormatSelect?.value || 'MM/dd/yyyy';
+                const timeFormat = timeFormatSelect?.value || 'HH:mm';
+                const currency = currencySelect?.value || 'USD';
+                
+                try {
+                    const now = new Date();
+                    
+                    // Update date preview
+                    const datePreview = document.getElementById('datePreview');
+                    if (datePreview) {
+                        datePreview.textContent = now.toLocaleDateString(locale, {
+                            year: 'numeric',
+                            month: '2-digit',
+                            day: '2-digit'
+                        });
+                    }
+                    
+                    // Update time preview
+                    const timePreview = document.getElementById('timePreview');
+                    if (timePreview) {
+                        timePreview.textContent = now.toLocaleTimeString(locale, {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: timeFormat.includes('tt')
+                        });
+                    }
+                    
+                    // Update currency preview
+                    const currencyPreview = document.getElementById('currencyPreview');
+                    if (currencyPreview) {
+                        try {
+                            const formatter = new Intl.NumberFormat(locale, {
+                                style: 'currency',
+                                currency: currency,
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            });
+                            currencyPreview.textContent = formatter.format(1234.56);
+                        } catch (e) {
+                            currencyPreview.textContent = `${currency} 1,234.56`;
+                        }
+                    }
+                    
+                    console.log('Localization preview updated:', {locale, dateFormat, timeFormat, currency});
+                } catch (error) {
+                    console.warn('Error updating preview:', error);
+                }
+            }
+
+            if (localeSelect) localeSelect.addEventListener('change', updatePreview);
+            if (dateFormatSelect) dateFormatSelect.addEventListener('change', updatePreview);
+            if (timeFormatSelect) timeFormatSelect.addEventListener('change', updatePreview);
+            if (currencySelect) currencySelect.addEventListener('change', updatePreview);
+            if (timezoneSelect) timezoneSelect.addEventListener('change', updatePreview);
+
+            // Add form submission debugging
+            const localizationForm = document.querySelector('form[asp-page-handler="UpdateLocalization"]');
+            if (localizationForm) {
+                localizationForm.addEventListener('submit', function(e) {
+                    console.log('Submitting localization form with values:');
+                    const formData = new FormData(this);
+                    for (let [key, value] of formData.entries()) {
+                        console.log(key + ': ' + value);
+                    }
+                    
+                    // Schedule a localization refresh for after the page reloads
+                    localStorage.setItem('localizationJustUpdated', 'true');
+                });
+            }
+
+            // Check if localization was just updated
+            if (localStorage.getItem('localizationJustUpdated')) {
+                localStorage.removeItem('localizationJustUpdated');
+                
+                // Trigger localization refresh event
+                setTimeout(() => {
+                    window.dispatchEvent(new CustomEvent('localizationUpdated'));
+                }, 1000);
+            }
+
+            // Initialize preview on page load
+            updatePreview();
+        });
+
+        // Function to switch to a specific tab (useful for debugging)
+        function switchToTab(tabId) {
+            const tab = document.querySelector(`a[href="#${tabId}"]`);
+            if (tab) {
+                const bsTab = new bootstrap.Tab(tab);
+                bsTab.show();
+            }
+        }
+
+        // Handle URL hash to show correct tab
+        if (window.location.hash) {
+            const tabId = window.location.hash.substring(1);
+            switchToTab(tabId);
+        }
+    </script>
+}

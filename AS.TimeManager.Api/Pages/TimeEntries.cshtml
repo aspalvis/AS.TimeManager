@@ -1,4 +1,5 @@
 @page
+@using AS.TimeManager.Api.Extensions
 @model TimeEntriesModel
 @{
     ViewData["Title"] = "Time Entries";
@@ -25,13 +26,30 @@
     </div>
 </div>
 
+<!-- Status Messages -->
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @Model.StatusMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @Model.ErrorMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
 <!-- Summary Cards -->
 <div class="row mb-4">
     <div class="col-md-4">
         <div class="card">
             <div class="card-body text-center">
                 <h5 class="card-title">Total Time</h5>
-                <h3 class="text-primary time-display" data-hours="@(Model.TotalHours * 60)">@Model.TotalHours.ToString("F1")h</h3>
+                <h3 class="text-primary time-display" data-hours="@(Model.TotalHours * 60)">@Model.FormatDuration(Model.TotalHours * 60)</h3>
                 <small class="text-muted">@Model.TimeEntries.Count() entries</small>
             </div>
         </div>
@@ -40,7 +58,7 @@
         <div class="card">
             <div class="card-body text-center">
                 <h5 class="card-title">Total Earnings</h5>
-                <h3 class="text-success">$@Model.TotalEarnings.ToString("F2")</h3>
+                <h3 class="text-success" data-currency="@Model.TotalEarnings">@Model.FormatCurrency(Model.TotalEarnings)</h3>
                 <small class="text-muted">from billable projects</small>
             </div>
         </div>
@@ -55,15 +73,15 @@
                             <i class="fas fa-play me-2"></i>Timer Running
                         </h6>
                         <strong>@Model.ActiveEntry.Title</strong>
-                        <br><small class="text-muted">Started: @Model.ActiveEntry.StartTime.ToString("HH:mm")</small>
+                        <br><small class="text-muted">Started: @Model.FormatTime(Model.ActiveEntry.StartTime)</small>
                     </div>
                     <div class="text-end">
                         <h5 class="mb-0 active-timer-duration" data-start-time="@Model.ActiveEntry.StartTime.ToString("yyyy-MM-ddTHH:mm:ss")">
-                            @((Model.ActiveEntry.DurationInMinutes / 60.0).ToString("F1"))h
+                            @Model.FormatDuration(Model.ActiveEntry.DurationInMinutes)
                         </h5>
                         @if (Model.ActiveEntry.ProjectHourlyRate.HasValue)
                         {
-                            <small class="text-muted">$@((Model.ActiveEntry.DurationInMinutes / 60.0 * (double)Model.ActiveEntry.ProjectHourlyRate.Value).ToString("F2"))</small>
+                            <small class="text-muted" data-currency="@((Model.ActiveEntry.DurationInMinutes / 60.0 * (double)Model.ActiveEntry.ProjectHourlyRate.Value))" data-earnings-rate="@Model.ActiveEntry.ProjectHourlyRate.Value">@Model.FormatCurrency((Model.ActiveEntry.DurationInMinutes / 60.0 * (double)Model.ActiveEntry.ProjectHourlyRate.Value))</small>
                         }
                     </div>
                 </div>
@@ -138,7 +156,7 @@
                                         <span class="badge bg-secondary">@entry.ProjectName</span>
                                         @if (entry.ProjectHourlyRate.HasValue)
                                         {
-                                            <br><small class="text-muted">$@entry.ProjectHourlyRate.Value.ToString("F2")/hr</small>
+                                            <br><small class="text-muted" data-currency="@entry.ProjectHourlyRate.Value">@Model.FormatCurrency(entry.ProjectHourlyRate.Value)/hr</small>
                                         }
                                     }
                                     else
@@ -156,11 +174,11 @@
                                         <span class="text-muted">-</span>
                                     }
                                 </td>
-                                <td>@entry.StartTime.ToString("MMM dd, HH:mm")</td>
+                                <td data-date="@entry.StartTime" data-include-time="true">@Model.FormatDateTime(entry.StartTime)</td>
                                 <td>
                                     @if (entry.EndTime.HasValue)
                                     {
-                                        @entry.EndTime.Value.ToString("MMM dd, HH:mm")
+                                        <span data-date="@entry.EndTime.Value" data-include-time="true">@Model.FormatDateTime(entry.EndTime.Value)</span>
                                     }
                                     else
                                     {
@@ -171,18 +189,18 @@
                                     @if (entry.IsActive)
                                     {
                                         <span class="active-timer-duration" data-start-time="@entry.StartTime.ToString("yyyy-MM-ddTHH:mm:ss")" data-hours="@entry.DurationInMinutes">
-                                            @((entry.DurationInMinutes / 60.0).ToString("F1"))h
+                                            @Model.FormatDuration(entry.DurationInMinutes)
                                         </span>
                                     }
                                     else
                                     {
-                                        <span data-hours="@entry.DurationInMinutes">@((entry.DurationInMinutes / 60.0).ToString("F1"))h</span>
+                                        <span data-hours="@entry.DurationInMinutes">@Model.FormatDuration(entry.DurationInMinutes)</span>
                                     }
                                 </td>
                                 <td class="fw-bold">
                                     @if (entry.Earnings > 0)
                                     {
-                                        <span class="text-success">$@entry.Earnings.ToString("F2")</span>
+                                        <span class="text-success" data-currency="@entry.Earnings">@Model.FormatCurrency(entry.Earnings)</span>
                                     }
                                     else
                                     {
@@ -270,7 +288,7 @@
                                     @project.Name
                                     @if (project.HourlyRate.HasValue)
                                     {
-                                        <text> - $@project.HourlyRate.Value.ToString("F2")/hr</text>
+                                        <text> - @Model.FormatCurrency(project.HourlyRate.Value)/hr</text>
                                     }
                                 </option>
                             }
@@ -336,7 +354,7 @@
                                     @project.Name
                                     @if (project.HourlyRate.HasValue)
                                     {
-                                        <text> - $@project.HourlyRate.Value.ToString("F2")/hr</text>
+                                        <text> - @Model.FormatCurrency(project.HourlyRate.Value)/hr</text>
                                     }
                                 </option>
                             }
@@ -453,6 +471,25 @@
             const submitBtn = this.querySelector('button[type="submit"]');
             TimeManager.showLoading(submitBtn);
             
+            // Validate start and end times
+            const startTime = new Date(document.getElementById('entryStartTime').value);
+            const endTime = new Date(document.getElementById('entryEndTime').value);
+            
+            if (endTime <= startTime) {
+                TimeManager.showToast('End time must be after start time', 'danger');
+                TimeManager.hideLoading(submitBtn);
+                return;
+            }
+            
+            // Check if duration is reasonable (not more than 24 hours)
+            const durationHours = (endTime - startTime) / (1000 * 60 * 60);
+            if (durationHours > 24) {
+                if (!confirm('This time entry is longer than 24 hours. Are you sure you want to continue?')) {
+                    TimeManager.hideLoading(submitBtn);
+                    return;
+                }
+            }
+            
             const data = {
                 title: document.getElementById('entryTitle').value,
                 description: document.getElementById('entryDescription').value || null,
@@ -512,25 +549,59 @@
 
         // Set default values for add entry form
         document.addEventListener('DOMContentLoaded', function() {
+            // Set default times in user's timezone
             const now = new Date();
             const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
             
+            // Format for datetime-local input (always in ISO format for the input)
             document.getElementById('entryStartTime').value = oneHourAgo.toISOString().slice(0, 16);
             document.getElementById('entryEndTime').value = now.toISOString().slice(0, 16);
+            
+            // Initialize enhanced timer earnings updates
+            initializeTimerEarningsUpdates();
+            
+            // Clean up any unwanted date picker helper text
+            cleanupDatePickerHelpers();
         });
 
-        // Clear forms when modals are hidden
-        document.getElementById('startTimerModal').addEventListener('hidden.bs.modal', function() {
-            document.getElementById('startTimerForm').reset();
-        });
+        // Clean up any automatically added date picker helper text
+        function cleanupDatePickerHelpers() {
+            // Remove any date format helper text that might have been added
+            document.querySelectorAll('.date-format-helper').forEach(helper => {
+                helper.remove();
+            });
+            
+            // Clean up date and datetime inputs
+            document.querySelectorAll('input[type="date"], input[type="datetime-local"]').forEach(input => {
+                // Remove any helper attributes that might cause issues
+                input.removeAttribute('data-user-locale');
+                input.removeAttribute('data-user-format');
+                
+                // Ensure clean styling
+                input.classList.remove('date-format-helper');
+            });
+        }
 
-        document.getElementById('addEntryModal').addEventListener('hidden.bs.modal', function() {
-            document.getElementById('addEntryForm').reset();
-            // Reset default times
-            const now = new Date();
-            const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
-            document.getElementById('entryStartTime').value = oneHourAgo.toISOString().slice(0, 16);
-            document.getElementById('entryEndTime').value = now.toISOString().slice(0, 16);
-        });
+        // Enhanced timer earnings updates
+        function initializeTimerEarningsUpdates() {
+            const earningsElements = document.querySelectorAll('[data-earnings-rate]');
+            
+            earningsElements.forEach(element => {
+                const hourlyRate = parseFloat(element.dataset.earningsRate);
+                const timerElement = element.closest('.timer-running, .alert-success').querySelector('.active-timer-duration');
+                
+                if (timerElement && hourlyRate > 0) {
+                    // Update earnings every second
+                    setInterval(() => {
+                        const startTime = timerElement.dataset.startTime;
+                        if (startTime) {
+                            const duration = TimeManager.calculateDuration(startTime);
+                            const earnings = TimeManager.calculateEarnings(duration, hourlyRate);
+                            element.textContent = TimeManager.formatCurrency(earnings);
+                        }
+                    }, 1000);
+                }
+            });
+        }
     </script>
 }

@@ -1,7 +1,9 @@
 @page
 @model DashboardModel
+@using AS.TimeManager.Api.Extensions
 @{
     ViewData["Title"] = "Dashboard";
+    var user = Model.GetCurrentUser()!;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -30,8 +32,8 @@
                 <div class="d-flex justify-content-between">
                     <div>
                         <h6 class="card-title">Today</h6>
-                        <h4 class="mb-0" data-hours="@(Model.TodaysHours * 60)">@Model.TodaysHours.ToString("F1")h</h4>
-                        <small class="opacity-75">$@Model.TodaysEarnings.ToString("F2") earned</small>
+                        <h4 class="mb-0" data-hours="@(Model.TodaysHours * 60)">@(Model.TodaysHours.ToString("F1"))h</h4>
+                        <small class="opacity-75" data-currency="@Model.TodaysEarnings">@Model.TodaysEarnings.ToCurrencyString(user) earned</small>
                     </div>
                     <div class="align-self-center">
                         <i class="fas fa-calendar-day fa-2x"></i>
@@ -47,7 +49,7 @@
                     <div>
                         <h6 class="card-title">This Week</h6>
                         <h4 class="mb-0" data-hours="@(Model.WeeksHours * 60)">@Model.WeeksHours.ToString("F1")h</h4>
-                        <small class="opacity-75">$@Model.WeeksEarnings.ToString("F2") earned</small>
+                        <small class="opacity-75" data-currency="@Model.WeeksEarnings">@Model.WeeksEarnings.ToCurrencyString(user) earned</small>
                     </div>
                     <div class="align-self-center">
                         <i class="fas fa-calendar-week fa-2x"></i>
@@ -63,7 +65,7 @@
                     <div>
                         <h6 class="card-title">This Month</h6>
                         <h4 class="mb-0" data-hours="@(Model.MonthsHours * 60)">@Model.MonthsHours.ToString("F1")h</h4>
-                        <small class="opacity-75">$@Model.MonthsEarnings.ToString("F2") earned</small>
+                        <small class="opacity-75" data-currency="@Model.MonthsEarnings">@Model.MonthsEarnings.ToCurrencyString(user) earned</small>
                     </div>
                     <div class="align-self-center">
                         <i class="fas fa-calendar-alt fa-2x"></i>
@@ -106,19 +108,19 @@
                         <span class="text-muted">- @Model.ActiveEntry.ProjectName</span>
                         @if (Model.ActiveEntry.ProjectHourlyRate.HasValue)
                         {
-                            <span class="text-muted">($@Model.ActiveEntry.ProjectHourlyRate.Value.ToString("F2")/hr)</span>
+                            <span class="text-muted">(@user.Currency @Model.ActiveEntry.ProjectHourlyRate.Value.ToString("F2")/hr)</span>
                         }
                     }
                 </p>
                 <small class="text-muted">Started: @Model.ActiveEntry.StartTime.ToString("HH:mm")</small>
             </div>
             <div class="text-end">
-                <h4 class="mb-0 active-timer-duration" data-start-time="@Model.ActiveEntry.StartTime.ToString("yyyy-MM-ddTHH:mm:ss")">
+                <h4 class="mb-0 active-timer-duration" data-start-time="@Model.ActiveEntry.StartTime.ToUserString(user)">
                     @((Model.ActiveEntry.DurationInMinutes / 60.0).ToString("F1"))h
                 </h4>
                 @if (Model.ActiveEntry.ProjectHourlyRate.HasValue)
                 {
-                    <small class="text-muted">$@((Model.ActiveEntry.DurationInMinutes / 60.0 * (double)Model.ActiveEntry.ProjectHourlyRate.Value).ToString("F2")) so far</small>
+                    <small class="text-muted" data-currency="@((Model.ActiveEntry.DurationInMinutes / 60.0 * (double)Model.ActiveEntry.ProjectHourlyRate.Value))">@(((decimal)(Model.ActiveEntry.DurationInMinutes / 60.0 * (double)Model.ActiveEntry.ProjectHourlyRate.Value)).ToCurrencyString(user)) so far</small>
                 }
             </div>
         </div>
@@ -165,7 +167,9 @@
                                                 <span class="badge bg-secondary">@entry.ProjectName</span>
                                                 @if (entry.ProjectHourlyRate.HasValue)
                                                 {
-                                                    <br><small class="text-muted">$@entry.ProjectHourlyRate.Value.ToString("F2")/hr</small>
+                                                    <br>
+                                    
+                                                    <small class="text-muted" data-currency="@entry.ProjectHourlyRate.Value">@entry.ProjectHourlyRate.Value.ToCurrencyString(user)/hr</small>
                                                 }
                                             }
                                             else
@@ -173,12 +177,12 @@
                                                 <span class="text-muted">No Project</span>
                                             }
                                         </td>
-                                        <td>@entry.StartTime.ToString("MMM dd, HH:mm")</td>
-                                        <td class="time-display" data-hours="@entry.DurationInMinutes">@(entry.DurationInMinutes / 60.0).ToString("F1")h</td>
+                                        <td>@entry.StartTime.ToUserString(user)</td>
+                                        <td class="time-display" data-hours="@entry.DurationInMinutes">@((entry.DurationInMinutes / 60.0).ToString("F1"))h</td>
                                         <td class="fw-bold">
                                             @if (entry.Earnings > 0)
                                             {
-                                                <span class="text-success">$@entry.Earnings.ToString("F2")</span>
+                                                <span class="text-success" data-currency="@entry.Earnings">@entry.Earnings.ToCurrencyString(user)</span>
                                             }
                                             else
                                             {
@@ -237,7 +241,9 @@
                                 }
                                 @if (project.HourlyRate.HasValue)
                                 {
-                                    <br><small class="text-success">$@project.HourlyRate.Value.ToString("F2")/hr</small>
+                                    <br>
+                        
+                                    <small class="text-success" data-currency="@project.HourlyRate.Value">@project.HourlyRate.Value.ToCurrencyString(user)/hr</small>
                                 }
                             </div>
                             <div class="text-end">
